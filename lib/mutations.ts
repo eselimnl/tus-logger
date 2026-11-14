@@ -56,13 +56,16 @@ export async function saveSettings(sb: SupabaseClient, s: PlanSettings): Promise
   const user_id = await uid(sb);
   const { error } = await sb
     .from("plan_settings")
-    .upsert({ user_id, ...s, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    .upsert({ user_id, ...s, step_model: 2, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
   if (error) {
-    const missing = error.code === "PGRST205" || error.code === "42P01";
+    const noTable = error.code === "PGRST205" || error.code === "42P01";
+    const noColumn = error.code === "PGRST204" || error.code === "42703";
     throw new Error(
-      missing
+      noTable
         ? "Plan tablosu henüz yok. Supabase SQL Editor'da 0003_plan.sql dosyasını çalıştır."
-        : error.message,
+        : noColumn
+          ? "Plan ayarlarını kaydetmek için Supabase SQL Editor'da 0005_konu_tekrari.sql dosyasını bir kez çalıştır."
+          : error.message,
     );
   }
 }
@@ -85,11 +88,11 @@ const fail = (e: { code?: string; message: string }) => new Error(missing(e) ? M
 
 /**
  * Toplu işaretleme: yalnızca progress tablosuna yazar, günlük kayıt (study_log) tutmaz ki geçmiş çalışma
- * "bugünkü tempo"yu şişirmesin. `calisma: true` konunun ilk çalışma tarihini de (yoksa) atar.
+ * "bugünkü tempo"yu şişirmesin. `steps.calisma` 1. konu tekrarıdır (ilk çalışma tarihi).
  */
 export async function bulkMark(
   sb: SupabaseClient,
-  changes: { topicId: number; calisma?: boolean; steps: Partial<Record<Checkpoint, boolean>> }[],
+  changes: { topicId: number; steps: Partial<Record<Checkpoint, boolean>> }[],
 ): Promise<void> {
   if (changes.length === 0) return;
   const user_id = await uid(sb);
@@ -97,7 +100,6 @@ export async function bulkMark(
   const rows = changes.map((c) => ({
     user_id,
     topic_id: c.topicId,
-    ...(c.calisma ? { calisma_at: now } : {}),
     ...Object.fromEntries(Object.entries(c.steps).map(([cp, on]) => [`${cp}_at`, on ? now : null])),
     updated_at: now,
   }));

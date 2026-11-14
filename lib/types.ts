@@ -20,7 +20,8 @@ export const CUSTOM_ID_START = 10000;
 
 export const EXAMS = ["2026 Mart", "2025 Ağustos", "2025 Mart", "2024 Ağustos", "2024 Mart", "2023 Eylül"] as const;
 
-export const TEKRAR_MAX = 5;
+/** Konu tekrarı adımı sayısı (ilk çalışma = 1. konu tekrarı, depoda calisma_at) */
+export const TEKRAR_MAX = 6;
 export const SORU_MAX = 4;
 
 export const CHECKPOINTS = [
@@ -37,18 +38,25 @@ export const CHECKPOINTS = [
 ] as const;
 export type Checkpoint = (typeof CHECKPOINTS)[number];
 
+/**
+ * Ekranda adımlar "k. konu tekrarı" / "k. soru tekrarı" diye görünür. Eski kayıtlar korunur:
+ * ilk çalışma (calisma_at) = 1. konu tekrarı, tekrarN_at = (N+1). konu tekrarı.
+ */
 export const CHECKPOINT_LABEL: Record<Checkpoint, string> = {
-  calisma: "Çalışma",
-  tekrar1: "1. Tekrar",
-  tekrar2: "2. Tekrar",
-  tekrar3: "3. Tekrar",
-  tekrar4: "4. Tekrar",
-  tekrar5: "5. Tekrar",
-  soru1: "Soru 1",
-  soru2: "Soru 2",
-  soru3: "Soru 3",
-  soru4: "Soru 4",
+  calisma: "1. konu tekrarı",
+  tekrar1: "2. konu tekrarı",
+  tekrar2: "3. konu tekrarı",
+  tekrar3: "4. konu tekrarı",
+  tekrar4: "5. konu tekrarı",
+  tekrar5: "6. konu tekrarı",
+  soru1: "1. soru tekrarı",
+  soru2: "2. soru tekrarı",
+  soru3: "3. soru tekrarı",
+  soru4: "4. soru tekrarı",
 };
+
+/** Konu tekrarı sırası (1 tabanlı) → depodaki sütun. */
+export const konuCol = (k: number): Checkpoint => (k <= 1 ? "calisma" : (`tekrar${k - 1}` as Checkpoint));
 
 export type Progress = {
   topic_id: number;

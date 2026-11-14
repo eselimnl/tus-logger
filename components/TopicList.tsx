@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { completionSteps, stepsFor, type PlanSettings } from "@/lib/plan";
+import { completionSteps, visibleSteps, type PlanSettings } from "@/lib/plan";
 import type { Progress, Topic } from "@/lib/types";
 import { PowerBadge, StatusDots } from "./Bits";
 
@@ -18,7 +18,6 @@ export default function TopicList({
   progress: Progress[];
   settings: PlanSettings;
 }) {
-  const steps = useMemo(() => stepsFor(settings), [settings]);
   const finish = useMemo(() => completionSteps(settings), [settings]);
   const prog = useMemo(() => new Map(progress.map((p) => [p.topic_id, p])), [progress]);
   const dersler = useMemo(() => [...new Set(topics.map((t) => t.ders))], [topics]);
@@ -107,7 +106,7 @@ export default function TopicList({
                 <span className="block text-xs text-muted">{t.ders}</span>
                 <span className="block truncate text-sm font-medium">{t.konu}</span>
                 <span className="mt-2 block">
-                  <StatusDots progress={prog.get(t.id)} steps={steps} />
+                  <StatusDots progress={prog.get(t.id)} steps={visibleSteps(settings, prog.get(t.id))} />
                 </span>
               </span>
               <PowerBadge topic={t} />

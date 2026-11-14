@@ -87,3 +87,10 @@ Yeni hesap ilk girişte `/baslangic` sayfasına düşer: tüm dersler ve konular
 toplu işaretlenip tek seferde kaydedilir; konu adı değiştirilebilir, konu eklenip gizlenebilir/silinebilir.
 Supabase SQL Editor'da `supabase/migrations/0004_onboarding.sql` dosyasını (0003'ten sonra) bir kez çalıştır.
 Çalıştırılmadıysa karşılama sayfası devreye girmez, uygulama eskisi gibi çalışır.
+
+## Konu / soru tekrarı adımları (0005_konu_tekrari.sql)
+
+"Çalışma" adımı kalktı: ilk çalışma artık **1. konu tekrarı**. Adımlar kullanıcının planına (Plan sekmesi ve ilk giriş
+tercihi) göre "k. konu tekrarı" / "k. soru tekrarı" olarak görünür. Veritabanındaki kayıtlar (`calisma_at`, `tekrarN_at`,
+`soruN_at`) değişmez; eski ayarlar okunurken +1 ile çevrilir, ayardan fazla olsa bile verisi olan adımlar konu sayfasında
+görünür kalır. Plan ayarlarını kaydedebilmek için `supabase/migrations/0005_konu_tekrari.sql` dosyasını bir kez çalıştır.

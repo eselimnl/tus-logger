@@ -81,7 +81,11 @@ export async function getSettings(): Promise<PlanSettings> {
     if (missingTable) return DEFAULT_SETTINGS;
     throw new Error(`Plan ayarları okunamadı: ${error.message}`);
   }
-  return clampSettings(data);
+  if (!data) return DEFAULT_SETTINGS;
+  // step_model 2 = tekrar_count konu tekrarı sayısıdır (ilk çalışma dahil). Eski kayıtlarda
+  // (step_model yok/1) "ilk çalışmadan sonraki tekrar" sayısıydı: +1 ile eski görünüm aynen korunur.
+  const konu = data.step_model === 2 ? data.tekrar_count : Number(data.tekrar_count) + 1;
+  return clampSettings({ ...data, tekrar_count: konu });
 }
 
 /** `sinceIso`'dan beri yapılan tüm işaretlemeler (haftalık grafik ve gerçek tempo için). */

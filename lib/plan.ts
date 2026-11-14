@@ -1,10 +1,10 @@
 import { addDays } from "./dates";
-import { SORU_MAX, TEKRAR_MAX, type Checkpoint, type Progress } from "./types";
+import { konuCol, SORU_MAX, TEKRAR_MAX, type Checkpoint, type Progress } from "./types";
 
 /**
- * Plan modeli. Birim = bir konu için tek bir işaretleme (çalışma, bir tekrar ya da bir soru turu).
- * - Konu işi  = ilk çalışma + tekrarlar
- * - Soru işi  = soru turları
+ * Plan modeli. Birim = bir konu için tek bir işaretleme (bir konu tekrarı ya da bir soru tekrarı).
+ * - Konu işi  = konu tekrarları (1. konu tekrarı = ilk çalışma)
+ * - Soru işi  = soru tekrarları
  * Günlük hedef toplam birimdir; konu ve soru arasında bölünür. Bir hat bitince kapasitesi diğerine geçer.
  */
 
@@ -48,19 +48,31 @@ export function clampSettings(s: Partial<PlanSettings> | null | undefined): Plan
   };
 }
 
-export const konuSteps = (s: PlanSettings): Checkpoint[] => [
-  "calisma",
-  ...Array.from({ length: s.tekrar_count }, (_, i) => `tekrar${i + 1}` as Checkpoint),
-];
+/** `tekrar_count` = konu tekrarı sayısı; ilk çalışma 1. konu tekrarıdır (calisma_at). */
+export const konuSteps = (s: PlanSettings): Checkpoint[] =>
+  Array.from({ length: s.tekrar_count }, (_, i) => konuCol(i + 1));
 export const soruSteps = (s: PlanSettings): Checkpoint[] =>
   Array.from({ length: s.soru_count }, (_, i) => `soru${i + 1}` as Checkpoint);
 export const stepsFor = (s: PlanSettings): Checkpoint[] => [...konuSteps(s), ...soruSteps(s)];
 
-/** Tekrar + soru adımları (ilk çalışma hariç): "tamamlandı" haritası bunu kullanır. */
-export const completionSteps = (s: PlanSettings): Checkpoint[] => [
-  ...konuSteps(s).filter((c) => c !== "calisma"),
-  ...soruSteps(s),
-];
+/** Konu + soru adımlarının tamamı: "tamamlandı" haritası bunu kullanır. */
+export const completionSteps = (s: PlanSettings): Checkpoint[] => stepsFor(s);
+
+/**
+ * Bir konu için ekranda gösterilecek adımlar: ayardaki adımlar + (ayardan fazla olsa bile)
+ * verisi olan adımlar. Böylece ayar küçültülünce eski girdiler görünmez olmaz.
+ */
+export function visibleSteps(s: PlanSettings, p?: Progress): Checkpoint[] {
+  const row = p as unknown as Record<string, string | null> | undefined;
+  let konu = s.tekrar_count;
+  for (let k = TEKRAR_MAX; k > konu; k--) if (row?.[`${konuCol(k)}_at`]) { konu = k; break; }
+  let soru = s.soru_count;
+  for (let k = SORU_MAX; k > soru; k--) if (row?.[`soru${k}_at`]) { soru = k; break; }
+  return [
+    ...Array.from({ length: konu }, (_, i) => konuCol(i + 1)),
+    ...Array.from({ length: soru }, (_, i) => `soru${i + 1}` as Checkpoint),
+  ];
+}
 
 export const stepDone = (p: Progress | undefined, cp: Checkpoint): boolean =>
   !!p?.[`${cp}_at` as const];

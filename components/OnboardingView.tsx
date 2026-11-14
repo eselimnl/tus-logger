@@ -13,16 +13,17 @@ import {
 } from "@/lib/mutations";
 import { LIMITS, type PlanSettings } from "@/lib/plan";
 import { createClient } from "@/lib/supabase/client";
-import type { Checkpoint, Progress, Topic } from "@/lib/types";
+import { CHECKPOINT_LABEL, konuCol, TEKRAR_MAX, SORU_MAX, type Checkpoint, type Progress, type Topic } from "@/lib/types";
 
 type Marks = Set<Checkpoint>;
 
-const KONU = (k: number) => `tekrar${k}` as Checkpoint;
+const KONU = konuCol;
 const SORU = (k: number) => `soru${k}` as Checkpoint;
-const labelOf = (cp: Checkpoint) =>
-  cp.startsWith("tekrar") ? `${cp.slice(6)}. konu tekrarı` : `${cp.slice(4)}. soru tekrarı`;
-const isSeries = (a: Checkpoint, b: Checkpoint) => a.replace(/\d+$/, "") === b.replace(/\d+$/, "");
-const num = (cp: Checkpoint) => Number(cp.replace(/\D+/, ""));
+const labelOf = (cp: Checkpoint) => CHECKPOINT_LABEL[cp];
+const seriesOf = (cp: Checkpoint) => (cp.startsWith("soru") ? "soru" : "konu");
+const isSeries = (a: Checkpoint, b: Checkpoint) => seriesOf(a) === seriesOf(b);
+/** Serideki sıra (1 tabanlı): calisma = 1. konu tekrarı, tekrarN = (N+1). konu tekrarı. */
+const num = (cp: Checkpoint) => (cp === "calisma" ? 1 : cp.startsWith("tekrar") ? Number(cp.slice(6)) + 1 : Number(cp.slice(4)));
 
 /** Basamaklı işaretleme: k. tekrarı işaretlemek öncekileri de işaretler, kaldırmak sonrakileri de kaldırır. */
 function toggled(marks: Marks, cp: Checkpoint, on: boolean, all: Checkpoint[]): Marks {
@@ -56,13 +57,12 @@ export default function OnboardingView({
     ],
     [plan.tekrar_count, plan.soru_count],
   );
-  const progressById = useMemo(() => new Map(progress.map((p) => [p.topic_id, p])), [progress]);
   const initialMarks = useMemo(() => {
     const m = new Map<number, Marks>();
     for (const p of progress) {
       const row = p as unknown as Record<string, string | null>;
       const set = new Set<Checkpoint>();
-      for (const cp of [...Array.from({ length: 5 }, (_, i) => KONU(i + 1)), ...Array.from({ length: 4 }, (_, i) => SORU(i + 1))])
+      for (const cp of [...Array.from({ length: TEKRAR_MAX }, (_, i) => KONU(i + 1)), ...Array.from({ length: SORU_MAX }, (_, i) => SORU(i + 1))])
         if (row[`${cp}_at`]) set.add(cp);
       m.set(p.topic_id, set);
     }
@@ -89,27 +89,22 @@ export default function OnboardingView({
     });
 
   const changed = useMemo(() => {
-    const out: { topicId: number; calisma?: boolean; steps: Partial<Record<Checkpoint, boolean>> }[] = [];
+    const out: { topicId: number; steps: Partial<Record<Checkpoint, boolean>> }[] = [];
     for (const t of visible) {
       const a = marks.get(t.id) ?? new Set<Checkpoint>();
       const b = initialMarks.get(t.id) ?? new Set<Checkpoint>();
       const diff: Partial<Record<Checkpoint, boolean>> = {};
       for (const cp of steps) if (a.has(cp) !== b.has(cp)) diff[cp] = a.has(cp);
       if (Object.keys(diff).length === 0) continue;
-      const anyKonu = steps.some((cp) => cp.startsWith("tekrar") && a.has(cp));
-      out.push({
-        topicId: t.id,
-        ...(anyKonu && !progressById.get(t.id)?.calisma_at ? { calisma: true } : {}),
-        steps: diff,
-      });
+      out.push({ topicId: t.id, steps: diff });
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [marks, initialMarks, topics, steps]);
 
-  const konuSteps = steps.filter((c) => c.startsWith("tekrar"));
+  const konuSteps = steps.filter((c) => seriesOf(c) === "konu");
   const nKonu = visible.filter((t) => get(t.id).size > 0 && konuSteps.some((c) => get(t.id).has(c))).length;
-  const nSoru = visible.filter((t) => steps.some((c) => c.startsWith("soru") && get(t.id).has(c))).length;
+  const nSoru = visible.filter((t) => steps.some((c) => seriesOf(c) === "soru" && get(t.id).has(c))).length;
 
   async function run(fn: () => Promise<void>) {
     setError(null);
@@ -184,7 +179,7 @@ export default function OnboardingView({
         <div className="mt-5 space-y-2">
           <Stepper
             label="Konu tekrarı sayısı"
-            hint="her konu için"
+            hint="1. konu tekrarı ilk çalışmandır"
             value={plan.tekrar_count}
             range={LIMITS.tekrar}
             onChange={(v) => setPlan((p) => ({ ...p, tekrar_count: v }))}
@@ -256,7 +251,7 @@ export default function OnboardingView({
                 <span>
                   <span className="block font-medium">{ders}</span>
                   <span className="text-xs text-muted">
-                    {steps.map((cp) => `${cp.startsWith("tekrar") ? "K" : "S"}${num(cp)} ${nd(cp)}/${ts.length}`).join(" · ")}
+                    {steps.map((cp) => `${seriesOf(cp) === "konu" ? "K" : "S"}${num(cp)} ${nd(cp)}/${ts.length}`).join(" · ")}
                   </span>
                 </span>
                 <span className="text-muted">{isOpen ? "−" : "+"}</span>

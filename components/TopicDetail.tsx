@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { saveNote, setCheckpoint } from "@/lib/mutations";
 import { createClient } from "@/lib/supabase/client";
-import { stepsFor, type PlanSettings } from "@/lib/plan";
+import { visibleSteps, type PlanSettings } from "@/lib/plan";
 import { CHECKPOINT_LABEL, EXAMS, type Checkpoint, type Progress, type Topic } from "@/lib/types";
 import { PowerBadge } from "./Bits";
 
@@ -17,7 +17,7 @@ export default function TopicDetail({
   progress: Progress;
   settings: PlanSettings;
 }) {
-  const steps = useMemo(() => stepsFor(settings), [settings]);
+  const steps = useMemo(() => visibleSteps(settings, progress), [settings, progress]);
   const sb = useMemo(() => createClient(), []);
   const [prog, setProg] = useState(progress);
   const [note, setNote] = useState(progress.note);

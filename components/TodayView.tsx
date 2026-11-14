@@ -79,7 +79,8 @@ export default function TodayView({ today, topics, progress, plan, newRows, sett
     }
   }
 
-  const due = useMemo(() => dueReviews(topics, prog, today, settings.tekrar_count), [topics, prog, today, settings.tekrar_count]);
+  const due = useMemo(() => dueReviews(topics, prog, today, Math.max(0, settings.tekrar_count - 1)),
+    [topics, prog, today, settings.tekrar_count],);
   const planIds = new Set(rows.map((r) => r.topic_id));
 
   return (
@@ -136,7 +137,7 @@ export default function TodayView({ today, topics, progress, plan, newRows, sett
                             : "bg-accent text-white dark:text-[#06201c]"
                         }`}
                       >
-                        {done ? "Çalışıldı ✓" : "Çalıştım"}
+                        {done ? "Yapıldı ✓" : "Yaptım"}
                       </button>
                       {!done && (
                         <button
@@ -172,7 +173,7 @@ export default function TodayView({ today, topics, progress, plan, newRows, sett
                 <Link href={`/konu/${t.id}`} className="min-w-0">
                   <p className="truncate text-sm font-medium">{t.konu}</p>
                   <p className="text-xs text-muted">
-                    {t.ders} · {which}. tekrar
+                    {t.ders} · {which + 1}. konu tekrarı
                     {overdueDays > 0 && <span className="text-warn"> · {overdueDays} gün gecikti</span>}
                   </p>
                 </Link>

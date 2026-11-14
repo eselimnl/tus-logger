@@ -78,14 +78,14 @@ export default function PlanEditor({ today, examDays, topicCount, weights, progr
 
       <section className="mt-4 space-y-2">
         <Stepper
-          label="Tekrar sayısı"
-          hint="ilk çalışmadan sonra"
+          label="Konu tekrarı sayısı"
+          hint="1. konu tekrarı ilk çalışmadır"
           value={s.tekrar_count}
           range={LIMITS.tekrar}
           onChange={(v) => set({ tekrar_count: v })}
         />
         <Stepper
-          label="Soru turu"
+          label="Soru tekrarı sayısı"
           hint="konu başına"
           value={s.soru_count}
           range={LIMITS.soru}
@@ -93,7 +93,7 @@ export default function PlanEditor({ today, examDays, topicCount, weights, progr
         />
         <Stepper
           label="Günlük hedef"
-          hint="birim (çalışma, tekrar veya soru)"
+          hint="birim (konu tekrarı veya soru tekrarı)"
           value={s.daily_goal}
           range={LIMITS.goal}
           onChange={(v) => set({ daily_goal: v })}

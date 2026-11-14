@@ -21,7 +21,7 @@ export default async function IlerlemePage() {
     getSettings(),
     getEventLog(new Date(firstWeek + "T00:00:00+03:00").toISOString()),
   ]);
-  // "Tamamlandı" = planındaki tüm tekrar + soru adımları (ilk çalışma adım sayılmaz).
+  // "Tamamlandı" = planındaki tüm konu tekrarı + soru tekrarı adımları.
   const FULL_STEPS = completionSteps(settings);
   const WEEKLY_TARGET = settings.daily_goal * settings.days_per_week;
   const log = events.map((e) => e.at);
@@ -36,7 +36,7 @@ export default async function IlerlemePage() {
       ders,
       total: ts.length,
       calisma: count("calisma_at"),
-      tekrar: Array.from({ length: settings.tekrar_count }, (_, i) => count(`tekrar${i + 1}_at`)),
+      tekrar: Array.from({ length: Math.max(0, settings.tekrar_count - 1) }, (_, i) => count(`tekrar${i + 1}_at`)),
       soru: Array.from({ length: settings.soru_count }, (_, i) => count(`soru${i + 1}_at`)),
     };
   });
@@ -134,8 +134,8 @@ export default async function IlerlemePage() {
       <section className="mt-6">
         <h2 className="text-sm font-medium uppercase tracking-wide text-muted">Sınav haritası · tamamlananlar</h2>
         <p className="mb-2 mt-1 text-xs text-muted">
-          Parlak yanması için konunun {FULL_STEPS.length} adımı da bitmeli ({settings.tekrar_count} tekrar,{" "}
-          {settings.soru_count} soru):{" "}
+          Parlak yanması için konunun {FULL_STEPS.length} adımı da bitmeli ({settings.tekrar_count} konu tekrarı,{" "}
+          {settings.soru_count} soru tekrarı):{" "}
           <span className="font-medium text-foreground">{cellsLit(levelsFull)}/{cells.length}</span>. Yarım kalanlar
           adım sayısı kadar loş yanar.
         </p>
@@ -200,7 +200,7 @@ export default async function IlerlemePage() {
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colors[d.ders] }} />
                 <span className="font-medium">{d.ders}</span>
               </div>
-              <Bar label="Çalışma" n={d.calisma} total={d.total} tone="bg-accent" />
+              <Bar label="1. konu tekrarı" n={d.calisma} total={d.total} tone="bg-accent" />
               {d.soru.length > 0 && (
                 <Bar
                   label="Soru"
@@ -212,7 +212,7 @@ export default async function IlerlemePage() {
               )}
               {d.tekrar.length > 0 && (
                 <p className="mt-2 text-xs text-muted">
-                  Tekrar {d.tekrar.map((_, i) => i + 1).join(" · ")}: {d.tekrar.join(" · ")}
+                  {d.tekrar.map((_, i) => `${i + 2}.`).join(" · ")} konu tekrarı: {d.tekrar.join(" · ")}
                 </p>
               )}
             </li>
